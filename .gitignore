@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+.pgdata
+.env
+.env.local
+.env.*.local
+uploads/*
+!uploads/.gitkeep
+*.log
+*.tsbuildinfo
+.DS_Store
+coverage
+next-env.d.ts

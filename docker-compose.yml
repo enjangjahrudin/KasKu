@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kasku-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kasku}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kasku_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-kasku}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - kasku_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kasku} -d ${POSTGRES_DB:-kasku}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kasku-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_MODE: ${APP_MODE:-single_tenant}
+      ALLOW_PUBLIC_SIGNUP: ${ALLOW_PUBLIC_SIGNUP:-false}
+      APP_NAME: ${APP_NAME:-Kasku}
+      APP_PRIMARY_COLOR: ${APP_PRIMARY_COLOR:-#0F766E}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kasku}:${POSTGRES_PASSWORD:-kasku_secret}@postgres:5432/${POSTGRES_DB:-kasku}?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-change-me-to-a-32-char-random-secret}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      LOCAL_UPLOAD_DIR: /app/uploads
+      PAYMENT_GATEWAY_PROVIDER: ${PAYMENT_GATEWAY_PROVIDER:-mock}
+      XENDIT_SECRET_KEY: ${XENDIT_SECRET_KEY:-}
+      XENDIT_WEBHOOK_TOKEN: ${XENDIT_WEBHOOK_TOKEN:-}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
+      CRON_SECRET: ${CRON_SECRET:-}
+      EMETERAI_PROVIDER: ${EMETERAI_PROVIDER:-mock}
+      PERURI_API_URL: ${PERURI_API_URL:-}
+      PERURI_API_KEY: ${PERURI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - ./uploads:/app/uploads
+
+volumes:
+  kasku_pgdata:
